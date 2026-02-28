@@ -1,0 +1,204 @@
+```html id="strep_adherence_game"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strep Throat Diagnosis & Adherence Game</title>
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:linear-gradient(#1e3c72,#2a5298);
+  color:white;
+  text-align:center;
+  padding:20px;
+}
+#card{
+  background:rgba(0,0,0,0.35);
+  padding:20px;
+  border-radius:16px;
+  max-width:500px;
+  margin:auto;
+}
+button{
+  display:block;
+  width:100%;
+  padding:14px;
+  margin:10px 0;
+  font-size:16px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+}
+#startScreen{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.9);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:28px;
+  z-index:10;
+}
+.star{
+  color: gold;
+  font-size:24px;
+}
+</style>
+</head>
+<body>
+
+<div id="startScreen">TAP TO START — DIAGNOSE & TREAT</div>
+
+<h2>🩺 Clinical Challenge</h2>
+
+<div id="card">
+  <h3 id="scenario"></h3>
+  <div id="options"></div>
+  <h3 id="status"></h3>
+  <div id="adherenceStars"></div>
+</div>
+
+<script>
+// ===== GAME STATE =====
+let step = 0;
+let started = false;
+
+// Adherence mini-game
+let adherence = 0;
+const maxAdherence = 10;
+
+// UI elements
+const startScreen = document.getElementById("startScreen");
+const scenarioEl = document.getElementById("scenario");
+const optionsEl = document.getElementById("options");
+const statusEl = document.getElementById("status");
+const adherenceStarsEl = document.getElementById("adherenceStars");
+
+// ===== START GAME =====
+function startGame(){
+  if(started) return;
+  started = true;
+  startScreen.style.display="none";
+  loadStep();
+}
+
+window.addEventListener("click", startGame);
+window.addEventListener("touchstart", startGame, {passive:true});
+
+// ===== GAME STEPS =====
+const steps = [
+{
+  text: "A 10-year-old boy presents with sore throat and fever for 2 days. What is your FIRST step?",
+  options: [
+    {t:"Start antibiotics immediately", correct:false},
+    {t:"Take focused history and examine throat", correct:true},
+    {t:"Order chest X-ray", correct:false},
+    {t:"Give cough syrup and discharge", correct:false}
+  ]
+},
+{
+  text: "You note tonsillar exudates and tender anterior cervical nodes. He ALSO has cough. Next step?",
+  options: [
+    {t:"Diagnose strep clinically and treat", correct:false},
+    {t:"Order Rapid Antigen Detection Test (RADT)", correct:true},
+    {t:"Start azithromycin immediately", correct:false},
+    {t:"No further testing needed", correct:false}
+  ]
+},
+{
+  text: "RADT POSITIVE for Group A Strep. Appropriate management?",
+  options: [
+    {t:"Give oral penicillin or amoxicillin", correct:true},
+    {t:"Give only paracetamol", correct:false},
+    {t:"Start broad-spectrum IV antibiotics", correct:false},
+    {t:"No treatment needed", correct:false}
+  ]
+},
+{
+  text: "Patient starts antibiotics. Help them take medicine daily for 10 days. Click 'Give Dose' each day.",
+  adherenceDays: maxAdherence,
+  options: [
+    {t:"Give Dose", correct:true},
+    {t:"Skip Dose", correct:false}
+  ]
+}
+];
+
+// ===== LOAD STEP =====
+function loadStep(){
+  if(step >= steps.length){
+    winGame();
+    return;
+  }
+
+  const current = steps[step];
+  scenarioEl.textContent = current.text;
+  optionsEl.innerHTML = "";
+  statusEl.textContent = "";
+
+  // reset adherence stars only on first adherence step
+  if(current.adherenceDays && adherence===0){
+    adherenceStarsEl.innerHTML = "";
+  }
+
+  current.options.forEach(opt=>{
+    const btn = document.createElement("button");
+    btn.textContent = opt.t;
+    btn.onclick = ()=>selectOption(opt.correct);
+    optionsEl.appendChild(btn);
+  });
+}
+
+// ===== HANDLE OPTION =====
+function selectOption(correct){
+  const current = steps[step];
+
+  if(!correct){
+    loseGame();
+    return;
+  }
+
+  // Adherence step logic
+  if(current.adherenceDays){
+    adherence++;
+    // show stars
+    adherenceStarsEl.innerHTML = "";
+    for(let i=0;i<adherence;i++){
+      adherenceStarsEl.innerHTML += "⭐";
+    }
+
+    statusEl.textContent = `Dose given! Progress: ${adherence}/${maxAdherence}`;
+
+    if(adherence >= maxAdherence){
+      step++;
+      statusEl.textContent = "🏆 Perfect adherence! Patient cured successfully.";
+      loadStep();
+    }
+    return; // stay on same step until all doses given
+  }
+
+  step++;
+  loadStep();
+}
+
+// ===== END STATES =====
+function winGame(){
+  scenarioEl.textContent = "🎉 Congratulations! You correctly diagnosed, treated, and ensured adherence.";
+  optionsEl.innerHTML = "";
+  statusEl.textContent = "Patient recovered fully!";
+  adherenceStarsEl.innerHTML = "🌟🌟🌟 Bonus: Perfect adherence!";
+}
+
+function loseGame(){
+  scenarioEl.textContent = "❌ Incorrect decision — patient management failed.";
+  optionsEl.innerHTML = "";
+  statusEl.textContent = "Game Over — review strep throat guidelines.";
+  adherenceStarsEl.innerHTML = "";
+}
+</script>
+
+</body>
+</html>
+```
